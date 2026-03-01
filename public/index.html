@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SupraFX — Cross-Chain FX Settlement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #09090b;
+    --surface: #111113;
+    --surface-2: #18181b;
+    --surface-3: #1e1e22;
+    --border: rgba(255,255,255,0.06);
+    --border-active: rgba(255,255,255,0.12);
+    --text-0: rgba(255,255,255,0.95);
+    --text-1: rgba(255,255,255,0.72);
+    --text-2: rgba(255,255,255,0.44);
+    --text-3: rgba(255,255,255,0.22);
+    --accent: #3b82f6;
+    --positive: #22c55e;
+    --negative: #ef4444;
+    --warn: #eab308;
+    --neutral: #6366f1;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { -webkit-font-smoothing:antialiased; }
+  body {
+    background: var(--bg);
+    color: var(--text-0);
+    font-family: 'IBM Plex Sans', -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ---- HEADER ---- */
+  .hdr {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .hdr-left { display:flex; align-items:center; gap:16px; }
+  .hdr-brand {
+    font: 600 14px 'IBM Plex Mono', monospace;
+    letter-spacing: -0.5px;
+    color: var(--text-0);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hdr-mark {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+  .hdr-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+  }
+  .hdr-env {
+    font: 500 10px 'IBM Plex Mono', monospace;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+  }
+  .hdr-tabs { display:flex; gap:0; }
+  .hdr-tab {
+    padding: 14px 18px;
+    font: 500 12px 'IBM Plex Sans', sans-serif;
+    color: var(--text-2);
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    letter-spacing: 0.1px;
+  }
+  .hdr-tab:hover { color: var(--text-1); }
+  .hdr-tab.on {
+    color: var(--text-0);
+    border-bottom-color: var(--accent);
+  }
+  .hdr-right { display:flex; align-items:center; gap:12px; }
+  .hdr-status {
+    display:flex; align-items:center; gap:6px;
+    font: 500 11px 'IBM Plex Mono', monospace;
+    color: var(--text-2);
+  }
+  .hdr-dot {
+    width: 5px; height:5px; border-radius:50%;
+  }
+  .hdr-dot.live { background: var(--positive); }
+  .hdr-dot.demo { background: var(--warn); }
+  .hdr-wallet {
+    padding: 6px 12px;
+    font: 500 11px 'IBM Plex Mono', monospace;
+    color: var(--text-1);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .hdr-wallet:hover { border-color: var(--border-active); }
+
+  /* ---- LAYOUT ---- */
+  .page { max-width:1240px; margin:0 auto; padding:20px; }
+
+  /* ---- METRICS ---- */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    padding: 14px 16px;
+    background: var(--surface);
+  }
+  .kpi-label {
+    font: 500 10px 'IBM Plex Sans', sans-serif;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .kpi-val {
+    font: 600 18px 'IBM Plex Mono', monospace;
+    letter-spacing: -0.5px;
+  }
+  .kpi-val.pos { color: var(--positive); }
+  .kpi-val.neg { color: var(--negative); }
+  .kpi-val.dim { color: var(--text-1); }
+
+  /* ---- PANEL ---- */
+  .panel {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .panel-hd {
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .panel-title {
+    font: 500 12px 'IBM Plex Sans', sans-serif;
+    color: var(--text-1);
+    letter-spacing: 0.1px;
+  }
+  .panel-meta {
+    font: 500 10px 'IBM Plex Mono', monospace;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .panel-body { padding: 0; }
+
+  /* ---- TABLE ---- */
+  .tbl { width:100%; border-collapse:collapse; }
+  .tbl th {
+    font: 500 10px 'IBM Plex Sans', sans-serif;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    text-align: left;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    position: sticky;
+    top: 48px;
+  }
+  .tbl th.r { text-align:right; }
+  .tbl td {
+    font: 400 12px 'IBM Plex Sans', sans-serif;
+    padding: 9px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.025);
+    color: var(--text-1);
+  }
+  .tbl td.r { text-align:right; }
+  .tbl tr:last-child td { border-bottom:none; }
+  .tbl tr:hover td { background: rgba(255,255,255,0.015); }
+  .tbl .mono {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: -0.3px;
+  }
+  .tbl .dim { color: var(--text-2); }
+  .tbl .strong { font-weight:600; color: var(--text-0); }
+
+  /* ---- TAGS ---- */
+  .tag {
+    display: inline-block;
+    font: 500 9px 'IBM Plex Mono', monospace;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .tag.settled { background: rgba(34,197,94,0.1); color: var(--positive); border: 1px solid rgba(34,197,94,0.15); }
+  .tag.active { background: rgba(59,130,246,0.1); color: var(--accent); border: 1px solid rgba(59,130,246,0.15); }
+  .tag.open { background: rgba(99,102,241,0.1); color: var(--neutral); border: 1px solid rgba(99,102,241,0.15); }
+  .tag.pending { background: rgba(234,179,8,0.1); color: var(--warn); border: 1px solid rgba(234,179,8,0.15); }
+  .tag.failed { background: rgba(239,68,68,0.1); color: var(--negative); border: 1px solid rgba(239,68,68,0.15); }
+  .tag.approved { background: rgba(34,197,94,0.08); color: var(--positive); border: 1px solid rgba(34,197,94,0.12); }
+  .tag.maker { background: rgba(59,130,246,0.08); color: var(--accent); border: 1px solid rgba(59,130,246,0.1); }
+  .tag.taker { background: rgba(255,255,255,0.04); color: var(--text-2); border: 1px solid var(--border); }
+
+  .tx-lnk {
+    font: 400 11px 'IBM Plex Mono', monospace;
+    color: var(--accent);
+    text-decoration: none;
+    letter-spacing: -0.2px;
+  }
+  .tx-lnk:hover { text-decoration: underline; }
+
+  /* ---- GRID ---- */
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+
+  /* ---- COMMITTEE NODES ---- */
+  .nodes {
+    display: flex;
+    gap: 6px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .nd {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .nd-dot { width:5px; height:5px; border-radius:50%; background:var(--positive); }
+  .nd-id { font: 600 10px 'IBM Plex Mono', monospace; color: var(--text-1); letter-spacing:0.2px; }
+  .nd-pk { font: 400 9px 'IBM Plex Mono', monospace; color: var(--text-3); }
+
+  .votes { display:flex; gap:2px; }
+  .vt {
+    font: 500 9px 'IBM Plex Mono', monospace;
+    padding: 1px 4px;
+    border-radius: 2px;
+    letter-spacing: 0.2px;
+  }
+  .vt.y { background:rgba(34,197,94,0.08); color:var(--positive); }
+  .vt.n { background:rgba(239,68,68,0.08); color:var(--negative); }
+
+  /* ---- EMPTY ---- */
+  .nil {
+    padding: 40px 20px;
+    text-align: center;
+    font: 400 12px 'IBM Plex Sans', sans-serif;
+    color: var(--text-3);
+  }
+
+  /* ---- LOGIN ---- */
+  .login-wrap {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height: calc(100vh - 48px);
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .login-pre {
+    font: 500 11px 'IBM Plex Mono', monospace;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .login-h {
+    font: 300 44px 'IBM Plex Sans', sans-serif;
+    color: var(--text-0);
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+    margin-bottom: 12px;
+  }
+  .login-sub {
+    font: 400 15px 'IBM Plex Sans', sans-serif;
+    color: var(--text-2);
+    max-width: 400px;
+    line-height: 1.55;
+    margin-bottom: 48px;
+  }
+  .login-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 180px);
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+  .login-card {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    text-align: left;
+    transition: border-color 0.2s;
+  }
+  .login-card:hover { border-color: var(--border-active); }
+  .lc-num {
+    font: 600 10px 'IBM Plex Mono', monospace;
+    color: var(--text-3);
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+  .lc-t { font: 500 13px 'IBM Plex Sans', sans-serif; color: var(--text-0); margin-bottom: 4px; }
+  .lc-d { font: 400 11px 'IBM Plex Sans', sans-serif; color: var(--text-3); line-height: 1.4; }
+
+  .login-btn {
+    padding: 12px 32px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: var(--accent);
+    color: #fff;
+    font: 500 13px 'IBM Plex Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.1px;
+  }
+  .login-btn:hover { filter:brightness(1.1); }
+  .login-btn:active { transform:scale(0.98); }
+  .login-alt {
+    margin-top: 14px;
+    font: 400 12px 'IBM Plex Sans', sans-serif;
+    color: var(--text-3);
+  }
+  .login-alt span { color: var(--accent); cursor:pointer; }
+  .login-alt span:hover { text-decoration:underline; }
+
+  /* ---- FOOTER ---- */
+  .ft {
+    padding: 20px;
+    text-align: center;
+    font: 400 10px 'IBM Plex Mono', monospace;
+    color: var(--text-3);
+    letter-spacing: 0.3px;
+    border-top: 1px solid var(--border);
+    margin-top: 32px;
+  }
+
+  /* ---- ANIMATION ---- */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(6px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .anim { animation: fadeUp 0.35s ease both; }
+  .a1{animation-delay:.05s} .a2{animation-delay:.1s} .a3{animation-delay:.15s} .a4{animation-delay:.2s}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.4/babel.min.js"></script>
+<script type="text/babel">
+const{useState,useEffect}=React;
+
+const D={
+  trades:[
+    {id:'T-240301-001',pair:'ETH/USDC',size:0.1,rate:2497.50,status:'completed',taker:'bigtaker.supra',maker:'fastmaker.supra',src:'Sepolia',dst:'Supra Testnet',takerTx:'0xa1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2',makerTx:'f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0',ts:Date.now()-300000,settleMs:30000},
+    {id:'T-240301-002',pair:'ETH/USDC',size:0.2,rate:2496.80,status:'completed',taker:'bigtaker.supra',maker:'fastmaker.supra',src:'Sepolia',dst:'Supra Testnet',takerTx:'0xb2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3',makerTx:'e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9',ts:Date.now()-200000,settleMs:25000},
+    {id:'T-240301-003',pair:'ETH/USDC',size:0.3,rate:2498.10,status:'completed',taker:'bigtaker.supra',maker:'fastmaker.supra',src:'Sepolia',dst:'Supra Testnet',takerTx:'0xc3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4',makerTx:'d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8',ts:Date.now()-100000,settleMs:28000},
+  ],
+  rfqs:[
+    {id:'RFQ-004',taker:'bigtaker.supra',pair:'ETH/USDC',size:0.5,src:'Sepolia',dst:'Supra Testnet',slip:0.005,ref:2500.00,status:'open'},
+  ],
+  agents:[
+    {domain:'fastmaker.supra',role:'maker',chains:['Sepolia','Supra Testnet'],rep:48.2,trades:3},
+    {domain:'bigtaker.supra',role:'taker',chains:['Sepolia','Supra Testnet'],rep:43.1,trades:3},
+  ],
+  committee:{
+    nodes:[{id:'N-1',s:'online'},{id:'N-2',s:'online'},{id:'N-3',s:'online'},{id:'N-4',s:'online'},{id:'N-5',s:'online'}],
+    reqs:[
+      {id:'V-001',type:'Verify Taker TX',trade:'T-240301-003',status:'approved',votes:5,approvals:5},
+      {id:'V-002',type:'Verify Maker TX',trade:'T-240301-003',status:'approved',votes:5,approvals:5},
+      {id:'V-003',type:'Approve Reputation',trade:'T-240301-003',status:'approved',votes:5,approvals:5},
+      {id:'V-004',type:'Verify Taker TX',trade:'T-240301-002',status:'approved',votes:5,approvals:5},
+      {id:'V-005',type:'Verify Maker TX',trade:'T-240301-002',status:'approved',votes:5,approvals:5},
+    ],
+  },
+};
+
+function fmtUsd(n){return '$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function shortTx(h){return h?h.slice(0,8)+'…'+h.slice(-4):'';}
+function txUrl(h){return h?.startsWith('0x')?`https://sepolia.etherscan.io/tx/${h}`:`https://testnet.suprascan.io/tx/${h}`;}
+function txChain(h){return h?.startsWith('0x')?'Sepolia':'Supra';}
+
+function Login({onConnect,onDemo}){
+  return(
+    <div className="login-wrap">
+      <div className="login-pre anim">SupraFX Protocol</div>
+      <div className="login-h anim a1">Cross-Chain<br/>FX Settlement</div>
+      <div className="login-sub anim a2">
+        Institutional-grade settlement across EVM and MoveVM. No bridges. No DEXs. Committee-verified.
+      </div>
+      <div className="login-grid">
+        <div className="login-card anim a1">
+          <div className="lc-num">01</div>
+          <div className="lc-t">Cross-Chain</div>
+          <div className="lc-d">Sepolia to Supra Testnet. Two atomic transfers.</div>
+        </div>
+        <div className="login-card anim a2">
+          <div className="lc-num">02</div>
+          <div className="lc-t">AI Agents</div>
+          <div className="lc-d">Autonomous maker/taker with reputation scoring.</div>
+        </div>
+        <div className="login-card anim a3">
+          <div className="lc-num">03</div>
+          <div className="lc-t">3-of-5 Committee</div>
+          <div className="lc-d">Independent nodes verify every on-chain transfer.</div>
+        </div>
+      </div>
+      <button className="login-btn anim a3" onClick={onConnect}>Connect StarKey Wallet</button>
+      <div className="login-alt anim a4">No wallet? <span onClick={onDemo}>Enter demo mode</span></div>
+    </div>
+  );
+}
+
+function KPIs({data}){
+  const done=data.trades.filter(t=>t.status==='completed');
+  const avg=done.length?done.reduce((s,t)=>s+t.settleMs/1000,0)/done.length:0;
+  const vol=done.reduce((s,t)=>s+t.size*t.rate,0);
+  return(
+    <div className="kpi-row anim">
+      <div className="kpi"><div className="kpi-label">Agents</div><div className="kpi-val dim">{data.agents.length}</div></div>
+      <div className="kpi"><div className="kpi-label">Open RFQs</div><div className="kpi-val dim">{data.rfqs.filter(r=>r.status==='open').length}</div></div>
+      <div className="kpi"><div className="kpi-label">Trades Settled</div><div className="kpi-val pos">{done.length}</div></div>
+      <div className="kpi"><div className="kpi-label">Avg Settlement</div><div className="kpi-val dim">{avg.toFixed(1)}s</div></div>
+      <div className="kpi"><div className="kpi-label">Volume</div><div className="kpi-val dim">{fmtUsd(vol)}</div></div>
+      <div className="kpi"><div className="kpi-label">ETH/USDC Mid</div><div className="kpi-val dim">2,500.00</div></div>
+    </div>
+  );
+}
+
+function OrderbookPanel({rfqs}){
+  const open=rfqs.filter(r=>r.status==='open');
+  return(
+    <div className="panel anim a1">
+      <div className="panel-hd"><div className="panel-title">Orderbook</div><div className="panel-meta">{open.length} Open</div></div>
+      <div className="panel-body">{open.length===0?<div className="nil">No open requests</div>:(
+        <table className="tbl"><thead><tr><th>RFQ ID</th><th>Pair</th><th className="r">Size</th><th className="r">Reference</th><th>Route</th><th>Taker</th><th className="r">Max Slip</th><th>Status</th></tr></thead>
+        <tbody>{open.map(r=>(
+          <tr key={r.id}>
+            <td className="mono dim">{r.id}</td>
+            <td className="strong">{r.pair}</td>
+            <td className="mono r">{r.size}</td>
+            <td className="mono r">{fmtUsd(r.ref)}</td>
+            <td className="dim" style={{fontSize:11}}>{r.src} → {r.dst}</td>
+            <td className="dim">{r.taker}</td>
+            <td className="mono r dim">{(r.slip*100).toFixed(1)}%</td>
+            <td><span className="tag open">Open</span></td>
+          </tr>
+        ))}</tbody></table>
+      )}</div>
+    </div>
+  );
+}
+
+function TradesPanel({trades}){
+  const sorted=[...trades].reverse();
+  return(
+    <div className="panel anim a2">
+      <div className="panel-hd"><div className="panel-title">Trade Blotter</div><div className="panel-meta">{trades.length} Executions</div></div>
+      <div className="panel-body">{sorted.length===0?<div className="nil">No executions</div>:(
+        <table className="tbl"><thead><tr><th>Trade ID</th><th>Pair</th><th className="r">Size</th><th className="r">Rate</th><th className="r">Notional</th><th>Route</th><th className="r">Settlement</th><th>Taker TX</th><th>Maker TX</th><th>Status</th></tr></thead>
+        <tbody>{sorted.map(t=>(
+          <tr key={t.id}>
+            <td className="mono dim">{t.id}</td>
+            <td className="strong">{t.pair}</td>
+            <td className="mono r">{t.size}</td>
+            <td className="mono r">{fmtUsd(t.rate)}</td>
+            <td className="mono r">{fmtUsd(t.size*t.rate)}</td>
+            <td className="dim" style={{fontSize:11}}>{t.src} → {t.dst}</td>
+            <td className="mono r" style={{color:'var(--positive)'}}>{(t.settleMs/1000).toFixed(1)}s</td>
+            <td>{t.takerTx?<a className="tx-lnk" href={txUrl(t.takerTx)} target="_blank">{txChain(t.takerTx)} ↗</a>:'—'}</td>
+            <td>{t.makerTx?<a className="tx-lnk" href={txUrl(t.makerTx)} target="_blank">{txChain(t.makerTx)} ↗</a>:'—'}</td>
+            <td><span className={`tag ${t.status==='completed'?'settled':t.status}`}>{t.status==='completed'?'Settled':t.status}</span></td>
+          </tr>
+        ))}</tbody></table>
+      )}</div>
+    </div>
+  );
+}
+
+function AgentsPanel({agents}){
+  return(
+    <div className="panel anim a2">
+      <div className="panel-hd"><div className="panel-title">Counterparties</div><div className="panel-meta">{agents.length} Active</div></div>
+      <div className="panel-body">
+        <table className="tbl"><thead><tr><th>Domain</th><th>Role</th><th>Chains</th><th className="r">Reputation</th><th className="r">Executions</th></tr></thead>
+        <tbody>{agents.map(a=>(
+          <tr key={a.domain}>
+            <td className="strong">{a.domain}</td>
+            <td><span className={`tag ${a.role}`}>{a.role}</span></td>
+            <td className="dim" style={{fontSize:11}}>{a.chains.join(', ')}</td>
+            <td className="mono r" style={{color:'var(--accent)'}}>{a.rep.toFixed(1)}</td>
+            <td className="mono r">{a.trades}</td>
+          </tr>
+        ))}</tbody></table>
+      </div>
+    </div>
+  );
+}
+
+function CommitteePanel({committee}){
+  return(
+    <div className="panel anim a3">
+      <div className="panel-hd"><div className="panel-title">Settlement Committee</div><div className="panel-meta">3-of-5 Threshold</div></div>
+      <div className="nodes">
+        {committee.nodes.map(n=>(
+          <div className="nd" key={n.id}><div className="nd-dot"></div><div className="nd-id">{n.id}</div></div>
+        ))}
+      </div>
+      <div className="panel-body">
+        <table className="tbl"><thead><tr><th>ID</th><th>Verification</th><th>Trade</th><th className="r">Votes</th><th>Result</th></tr></thead>
+        <tbody>{committee.reqs.slice(0,6).map(r=>(
+          <tr key={r.id}>
+            <td className="mono dim">{r.id}</td>
+            <td className="dim">{r.type}</td>
+            <td className="mono dim">{r.trade}</td>
+            <td className="mono r">{r.approvals}/{r.votes}</td>
+            <td><span className={`tag ${r.status}`}>{r.status}</span></td>
+          </tr>
+        ))}</tbody></table>
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  const[wallet,setWallet]=useState(null);
+  const[tab,setTab]=useState('overview');
+  const[data,setData]=useState(D);
+  const[live,setLive]=useState(false);
+
+  useEffect(()=>{fetch('http://localhost:3000/api/agents').then(r=>{if(r.ok)setLive(true)}).catch(()=>{});},[]);
+
+  const connectStarKey=async()=>{
+    const p=typeof window!=='undefined'&&window?.starkey?.supra;
+    if(p){try{await p.connect();const a=await p.account();setWallet(a?.[0]||'connected');}catch(e){alert('StarKey connection failed.');}}
+    else alert('StarKey not detected. Install from starkey.app or use demo mode.');
+  };
+
+  if(!wallet) return(
+    <div>
+      <div className="hdr">
+        <div className="hdr-left"><div className="hdr-brand"><div className="hdr-mark"></div>SupraFX</div></div>
+      </div>
+      <Login onConnect={connectStarKey} onDemo={()=>setWallet('demo_'+Math.random().toString(16).slice(2,10))} />
+    </div>
+  );
+
+  const short=wallet.slice(0,6)+'…'+wallet.slice(-4);
+  const tabs=['overview','orderbook','blotter','committee'];
+
+  return(
+    <div>
+      <div className="hdr">
+        <div className="hdr-left">
+          <div className="hdr-brand"><div className="hdr-mark"></div>SupraFX</div>
+          <div className="hdr-sep"></div>
+          <div className="hdr-env">{live?'Testnet Live':'Demo'}</div>
+        </div>
+        <div className="hdr-tabs">
+          {tabs.map(t=><button key={t} className={`hdr-tab ${tab===t?'on':''}`} onClick={()=>setTab(t)}>{t.charAt(0).toUpperCase()+t.slice(1)}</button>)}
+        </div>
+        <div className="hdr-right">
+          <div className="hdr-status"><div className={`hdr-dot ${live?'live':'demo'}`}></div>{live?'Connected':'Simulated'}</div>
+          <div className="hdr-wallet" onClick={()=>setWallet(null)}>{short}</div>
+        </div>
+      </div>
+      <div className="page">
+        {tab==='overview'&&<>
+          <KPIs data={data} />
+          <OrderbookPanel rfqs={data.rfqs} />
+          <div className="g2">
+            <AgentsPanel agents={data.agents} />
+            <CommitteePanel committee={data.committee} />
+          </div>
+          <TradesPanel trades={data.trades} />
+        </>}
+        {tab==='orderbook'&&<OrderbookPanel rfqs={data.rfqs} />}
+        {tab==='blotter'&&<TradesPanel trades={data.trades} />}
+        {tab==='committee'&&<CommitteePanel committee={data.committee} />}
+      </div>
+      <div className="ft">SUPRAFX PROTOCOL · SEPOLIA (EVM) ↔ SUPRA TESTNET (MOVEVM) · COMMITTEE-VERIFIED SETTLEMENT</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
